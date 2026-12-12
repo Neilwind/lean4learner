@@ -1,0 +1,604 @@
+[
+  {
+    "id": 7,
+    "title": "归纳类型",
+    "description": "从枚举信号到递归二叉树，学会按数据形状证明。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 归纳类型",
+        "url": "https://www.leanprover.cn/tp-lean-zh/InductiveTypes/"
+      },
+      {
+        "title": "Lean 4 定理证明 · 归纳和递归",
+        "url": "https://www.leanprover.cn/tp-lean-zh/InductionAndRecursion/"
+      }
+    ],
+    "levels": [
+      {
+        "title": "信号切换",
+        "concept": "match",
+        "intro": "`inductive` 列出构造一个值的全部方法。`Signal` 只有红、绿两种信号。`match` 根据构造子选择分支，类型已知时可以把 `Signal.red` 简写为 `.red`。",
+        "task": "证明红灯切换后是绿灯。",
+        "setup": "inductive Signal where\n  | red\n  | green\n\ndef toggle (s : Signal) : Signal :=\n  match s with\n  | .red => .green\n  | .green => .red",
+        "statement": "theorem red_turns_green : toggle .red = .green := by",
+        "hints": [
+          "把红灯代入 `toggle`，看哪一行匹配。",
+          "参数已知，Lean 可以计算等式左边。试试自反性。"
+        ],
+        "solution": "rfl",
+        "explanation": "已知输入的构造子时，模式匹配可以直接计算。等式两边都会化为 `Signal.green`。"
+      },
+      {
+        "title": "两次切换",
+        "concept": "cases",
+        "intro": "这次输入 `s` 是未知信号。用 `cases s` 分别考虑两种可能。组合符 `<;>` 会把右侧策略应用到左侧产生的每个目标。",
+        "task": "证明任何信号切换两次都回到原样。",
+        "setup": "inductive Signal where\n  | red\n  | green\n\ndef toggle (s : Signal) : Signal :=\n  match s with\n  | .red => .green\n  | .green => .red",
+        "statement": "theorem toggle_twice (s : Signal) : toggle (toggle s) = s := by",
+        "hints": [
+          "先按 `s` 分类，得到红灯和绿灯两个分支。",
+          "两种已知输入都能靠 `rfl` 完成，可用 `<;>` 合并。"
+        ],
+        "solution": "cases s <;> rfl",
+        "explanation": "对任意 `s`，Lean 无法选择 `toggle` 的分支。按构造子分类后，两条计算路径都确定了。"
+      },
+      {
+        "title": "叶子与分叉",
+        "concept": "cases",
+        "intro": "二叉树 `Tree` 有两种形状。`leaf` 保存一个数，`fork` 连接两棵更小的树。不同构造子产生的值永远不相等。",
+        "task": "证明叶子不可能等于分叉节点。",
+        "setup": "inductive Tree where\n  | leaf (value : Nat)\n  | fork (left right : Tree)",
+        "statement": "theorem leaf_ne_fork (n : Nat) (l r : Tree) : Tree.leaf n ≠ Tree.fork l r := by",
+        "hints": [
+          "`a ≠ b` 是 `a = b → False`。假设有这样一个等式 `h`。",
+          "对等式证明本身做 `cases h`，看看会留下几个可能分支。"
+        ],
+        "solution": "intro h\ncases h",
+        "explanation": "等式的构造子 `rfl` 要求两边相同。叶子与分叉的形状无法匹配，因而没有分支需要继续证明。"
+      },
+      {
+        "title": "拆开分叉",
+        "concept": "injection",
+        "intro": "同一个构造子产生两个相等的值时，对应参数也相等。`injection h with h₁ h₂` 会从等式 `h` 中提取两个参数的等式。",
+        "task": "证明两个分叉节点相等时，分别对调左右子树，得到的节点也相等。",
+        "setup": "inductive Tree where\n  | leaf (value : Nat)\n  | fork (left right : Tree)",
+        "statement": "theorem swap_eq (a b c d : Tree)\n    (h : Tree.fork a b = Tree.fork c d) : Tree.fork b a = Tree.fork d c := by",
+        "hints": [
+          "构造子 `fork` 的第一个参数是左子树，第二个是右子树。",
+          "用 `injection h with hl hr`，再用这两个等式改写目标左边的子树。"
+        ],
+        "solution": "injection h with hl hr\nrw [hr, hl]",
+        "explanation": "参数按构造子定义的顺序排列。`hl` 说明 `a = c`，`hr` 说明 `b = d`。"
+      },
+      {
+        "title": "交换子树",
+        "concept": "rw",
+        "intro": "递归函数 `leaves` 把分叉的叶子数定义为两棵子树的叶子数之和。`rw [leaves]` 可以使用定义对应的计算规则展开一层。",
+        "task": "证明交换根节点的两棵子树不改变叶子总数。",
+        "setup": "inductive Tree where\n  | leaf (value : Nat)\n  | fork (left right : Tree)\n\ndef leaves : Tree → Nat\n  | .leaf _ => 1\n  | .fork l r => leaves l + leaves r",
+        "statement": "theorem swap_leaves (l r : Tree) :\n    leaves (.fork l r) = leaves (.fork r l) := by",
+        "hints": [
+          "左右两边的根节点都是 `fork`，分别展开一次。",
+          "现在只要交换两个自然数的加法次序，用 `Nat.add_comm`。"
+        ],
+        "solution": "rw [leaves, leaves, Nat.add_comm]",
+        "explanation": "这里仅交换根节点的孩子，子树内部保持不变。因此无须知道两棵子树各有多少片叶子。"
+      },
+      {
+        "title": "镜像还原",
+        "concept": "induction",
+        "intro": "`mirror` 递归地翻转所有分叉。对树做 `induction` 时，`fork` 分支会得到两条归纳假设，分别适用于左右子树。",
+        "task": "证明对整棵树连续取两次镜像会还原原树。",
+        "setup": "inductive Tree where\n  | leaf (value : Nat)\n  | fork (left right : Tree)\n\ndef mirror : Tree → Tree\n  | .leaf n => .leaf n\n  | .fork l r => .fork (mirror r) (mirror l)",
+        "statement": "theorem mirror_twice (t : Tree) : mirror (mirror t) = t := by",
+        "hints": [
+          "用 `induction t with` 开始，分别写 `| leaf n =>` 和 `| fork l r ihl ihr =>`。",
+          "叶子可直接计算。分叉用 `simp [mirror, ihl, ihr]` 展开定义并使用两条假设。"
+        ],
+        "solution": "induction t with\n| leaf n => rfl\n| fork l r ihl ihr => simp [mirror, ihl, ihr]",
+        "explanation": "两次交换会把子树放回原位，两个递归调用则分别由左右子树的归纳假设消去。"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "title": "结构与类型类",
+    "description": "用字段组合数据与证明，让 Lean 自动选择合适的实例。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 结构体和记录",
+        "url": "https://www.leanprover.cn/tp-lean-zh/StructuresAndRecords/"
+      },
+      {
+        "title": "Lean 4 定理证明 · 类型类",
+        "url": "https://www.leanprover.cn/tp-lean-zh/TypeClasses/"
+      }
+    ],
+    "levels": [
+      {
+        "title": "坐标投影",
+        "concept": "structure",
+        "intro": "`structure` 用命名字段把数据打包成一个值。`⟨a, b⟩` 按声明顺序填入 `x` 和 `y`，`p.x` 读出第一个字段。",
+        "task": "构造一个横坐标为 3、纵坐标为 5 的点，并证明两个坐标都正确。",
+        "setup": "structure Point where\n  x : Nat\n  y : Nat",
+        "statement": "theorem mark : ∃ p : Point, p.x = 3 ∧ p.y = 5 := by",
+        "hints": [
+          "外层存在量词需要一个点作见证，内层合取需要两个等式证明。",
+          "用 `refine ⟨⟨3, 5⟩, ?_, ?_⟩`，再分别证明字段等式。"
+        ],
+        "solution": "exact ⟨⟨3, 5⟩, rfl, rfl⟩",
+        "explanation": "内层尖括号构造坐标，外层尖括号依次打包见证和两份证明。字段投影可以直接计算。"
+      },
+      {
+        "title": "只改一处",
+        "concept": "with",
+        "intro": "记录更新语法 `{ p with x := k }` 从 `p` 复制未指定的字段，返回一个新点。`p` 自身保持原值。",
+        "task": "证明先后修改横坐标与纵坐标，结果等于直接用新坐标构造的点。",
+        "setup": "structure Point where\n  x : Nat\n  y : Nat\n\ndef setX (p : Point) (a : Nat) := { p with x := a }\ndef setY (p : Point) (b : Nat) := { p with y := b }",
+        "statement": "theorem replace_both (p : Point) (a b : Nat) :\n    setY (setX p a) b = (⟨a, b⟩ : Point) := by",
+        "hints": [
+          "从最内层开始，写出两次更新后的坐标。",
+          "展开后两个字段都已确定，等式能由 `rfl` 验证。"
+        ],
+        "solution": "rfl",
+        "explanation": "第二次更新保留了第一次写入的横坐标。最终结果的每一个字段都和右侧按定义相等。"
+      },
+      {
+        "title": "带证明的区间",
+        "concept": "refine",
+        "intro": "结构中也可以保存证明。`ordered` 保证区间左端点不超过右端点。构造 `Segment` 时，需要同时交出这条性质的证明。",
+        "task": "对任意 n，构造左右端点都是 n 的合法区间。",
+        "setup": "structure Segment where\n  lo : Nat\n  hi : Nat\n  ordered : lo ≤ hi",
+        "statement": "theorem singleton (n : Nat) :\n    ∃ s : Segment, s.lo = n ∧ s.hi = n := by",
+        "hints": [
+          "先写 `refine ⟨⟨n, n, ?_⟩, rfl, rfl⟩`，把合法性证明留作子目标。",
+          "剩下的目标为 `n ≤ n`，可用 `Nat.le_refl n`。"
+        ],
+        "solution": "refine ⟨⟨n, n, ?_⟩, rfl, rfl⟩\nexact Nat.le_refl n",
+        "explanation": "依赖前两个字段的证明也参与构造。有了 `s : Segment`，后续就可以直接使用 `s.ordered`。"
+      },
+      {
+        "title": "读取约束",
+        "concept": "Nat.le_trans",
+        "intro": "`s.ordered` 的类型是 `s.lo ≤ s.hi`。把它同另一个不等式用 `Nat.le_trans` 串起来，可以得到更宽的上界。",
+        "task": "已知区间的右端点不超过 m，证明左端点也不超过 m。",
+        "setup": "structure Segment where\n  lo : Nat\n  hi : Nat\n  ordered : lo ≤ hi",
+        "statement": "theorem lower_bound_check (s : Segment) (m : Nat)\n    (h : s.hi ≤ m) : s.lo ≤ m := by",
+        "hints": [
+          "找到连接 `s.lo` 和 `m` 的中间项。",
+          "把结构提供的证明放在前面，已知的 `h` 放在后面。"
+        ],
+        "solution": "exact Nat.le_trans s.ordered h",
+        "explanation": "结构类型已经保证了所需的顺序关系，因此使用区间时可以省去额外的合法性假设。"
+      },
+      {
+        "title": "注册翻转操作",
+        "concept": "instance",
+        "intro": "`class` 声明一组可由 Lean 自动查找的字段。这里的实例需要提供一个翻转函数 `turn` 和翻转两次还原的证明 `twice`。`instance` 为布尔值注册了逻辑取反。",
+        "task": "证明使用注册的翻转操作会把 true 变成 false。",
+        "setup": "class Reflector (α : Type) where\n  turn : α → α\n  twice : ∀ x, turn (turn x) = x\n\ninstance : Reflector Bool where\n  turn := Bool.not\n  twice := by\n    intro b\n    cases b <;> rfl",
+        "statement": "theorem turn_true : Reflector.turn true = false := by",
+        "hints": [
+          "参数 `true` 告诉 Lean 需要查找 `Reflector Bool`。",
+          "找到实例后，目标就是布尔取反的计算。"
+        ],
+        "solution": "rfl",
+        "explanation": "Lean 从参数推断类型，再从实例中取出 `turn`。这里选中了 `Bool.not`，可以直接算出结果。"
+      },
+      {
+        "title": "抽象翻转",
+        "concept": "class",
+        "intro": "方括号 `[Reflector α]` 要求调用方提供一个实例。现在无法假设具体的翻转算法，但仍可以使用每个实例都必须满足的 `Reflector.twice`。",
+        "task": "不指定数据类型，证明翻转三次与翻转一次等效。",
+        "setup": "class Reflector (α : Type) where\n  turn : α → α\n  twice : ∀ x, turn (turn x) = x",
+        "statement": "theorem triple_turn {α : Type} [Reflector α] (x : α) :\n    Reflector.turn (Reflector.turn (Reflector.turn x)) = Reflector.turn x := by",
+        "hints": [
+          "把最里面两次翻转视为一组，想办法消去它们。",
+          "`Reflector.twice x` 是一个等式，可以用 `rw` 重写。"
+        ],
+        "solution": "rw [Reflector.twice x]",
+        "explanation": "证明只依赖类型类的规律。无论实例是布尔取反、坐标交换还是树的镜像，同一条定理都能使用。"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "title": "集合与映射",
+    "description": "用谓词表示集合，探索原像、像与单射的关系。",
+    "reading": [
+      {
+        "title": "Mathematics in Lean · 集合和函数",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C04_Sets_and_Functions.html"
+      },
+      {
+        "title": "Mathematics in Lean · 逻辑",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C03_Logic.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "集合即谓词",
+        "concept": "Prop",
+        "intro": "本章直接用 `α → Prop` 表示集合，`s x` 就是“x 属于 s”。`inside s t` 要求每个满足 `s` 的元素也满足 `t`，对应数学中的子集关系。",
+        "task": "证明子集关系有传递性。",
+        "setup": "def inside {α : Type} (s t : α → Prop) : Prop :=\n  ∀ x, s x → t x",
+        "statement": "theorem inside_trans {α : Type} (s t u : α → Prop)\n    (h : inside s t) (k : inside t u) : inside s u := by",
+        "hints": [
+          "引入任意元素 `x` 和它属于 `s` 的证明 `hx`。",
+          "`h x hx` 证明 `t x`，继续应用 `k x`。"
+        ],
+        "solution": "intro x hx\nexact k x (h x hx)",
+        "explanation": "把集合包含写成逐点的蕴含后，包含关系的传递性就变成了两个函数的复合。"
+      },
+      {
+        "title": "交集的交换律",
+        "concept": "propext",
+        "intro": "`both s t` 用合取表示交集。要证明两个谓词相等，先用 `funext x` 固定元素，再用 `apply propext` 将命题相等转化为双向蕴含。",
+        "task": "证明交换交集的两个集合，结果保持不变。",
+        "setup": "def both {α : Type} (s t : α → Prop) (x : α) : Prop :=\n  s x ∧ t x",
+        "statement": "theorem both_comm {α : Type} (s t : α → Prop) :\n    both s t = both t s := by",
+        "hints": [
+          "先用函数外延性，再用命题外延性，最后用 `constructor` 分开两个方向。",
+          "每个方向都把输入的两份证明交换顺序，试试 `exact fun h => ⟨h.2, h.1⟩`。"
+        ],
+        "solution": "funext x\napply propext\nconstructor\n· exact fun h => ⟨h.2, h.1⟩\n· exact fun h => ⟨h.2, h.1⟩",
+        "explanation": "集合相等可以逐点证明。对每个元素，能在两种成员资格之间来回转换就够了。"
+      },
+      {
+        "title": "沿函数取原像",
+        "concept": "pre",
+        "intro": "集合 `t` 在 `f` 下的原像由所有满足 `t (f x)` 的 `x` 组成。`g ∘ f` 的顺序是先做 `f` 再做 `g`。",
+        "task": "证明复合函数的原像可以分两步取得。",
+        "setup": "def pre {α β : Type} (f : α → β) (t : β → Prop) (x : α) : Prop :=\n  t (f x)",
+        "statement": "theorem pre_comp {α β γ : Type} (f : α → β) (g : β → γ) (t : γ → Prop) :\n    pre (g ∘ f) t = pre f (pre g t) := by",
+        "hints": [
+          "取任意 `x`，比较目标两侧对它的判断条件。",
+          "两侧都化为 `t (g (f x))`，可用 `rfl`。"
+        ],
+        "solution": "funext x\nrfl",
+        "explanation": "原像沿着函数箭头反向传递。先把 `t` 沿 `g` 拉回，再沿 `f` 拉回，正好得到复合函数的原像。"
+      },
+      {
+        "title": "为像找见证",
+        "concept": "∃",
+        "intro": "`imageOf f s y` 表示 y 是集合 s 中某个元素的输出值。证明它需要给出一个输入、该输入属于 s 的证据和一个输出等式。",
+        "task": "证明集合 s 中任意元素 x 的输出 f x 都属于 s 的像。",
+        "setup": "def imageOf {α β : Type} (f : α → β) (s : α → Prop) (y : β) : Prop :=\n  ∃ x, s x ∧ f x = y",
+        "statement": "theorem mem_image {α β : Type} (f : α → β) (s : α → Prop)\n    (x : α) (hx : s x) : imageOf f s (f x) := by",
+        "hints": [
+          "目标中已经出现了一个可作为原像的输入。",
+          "选 `x` 为见证，检查 `s x` 和 `f x = f x`。"
+        ],
+        "solution": "exact ⟨x, hx, rfl⟩",
+        "explanation": "像的定义要求存在一个合适的输入。已知输入本身就可以充当这个见证。"
+      },
+      {
+        "title": "左逆推出单射",
+        "concept": "congrArg",
+        "intro": "`Function.LeftInverse g f` 意味着 `∀ x, g (f x) = x`。`Function.Injective f` 要求从 `f x = f y` 推出 `x = y`。",
+        "task": "证明有左逆的函数一定是单射。",
+        "setup": "",
+        "statement": "theorem injective_of_inverse {α β : Type} (f : α → β) (g : β → α)\n    (h : Function.LeftInverse g f) : Function.Injective f := by",
+        "hints": [
+          "用 `intro x y e` 取得相等的输出，再对等式两边应用 `g`。",
+          "`have k := congrArg g e` 得到新等式。用 `rw [h x, h y] at k` 化简。"
+        ],
+        "solution": "intro x y e\nhave k := congrArg g e\nrw [h x, h y] at k\nexact k",
+        "explanation": "若一个函数的输出足以恢复输入，就不可能有两个不同的输入得到相同的输出。"
+      },
+      {
+        "title": "往返原集合",
+        "concept": "funext",
+        "intro": "先取像再取原像时，其他输入可能和原集合中的元素共享同一个输出。单射条件 `hf` 正好能排除这种情况。",
+        "task": "证明对单射 f 先取像再取原像，恰好得到原集合 s。",
+        "setup": "def pre {α β : Type} (f : α → β) (t : β → Prop) (x : α) : Prop :=\n  t (f x)\n\ndef imageOf {α β : Type} (f : α → β) (s : α → Prop) (y : β) : Prop :=\n  ∃ x, s x ∧ f x = y",
+        "statement": "theorem recover {α β : Type} (f : α → β) (s : α → Prop)\n    (hf : Function.Injective f) : pre f (imageOf f s) = s := by",
+        "hints": [
+          "用 `funext x`、`apply propext`、`constructor`。正向可用 `rintro ⟨a, ha, e⟩` 拆出原像的见证。",
+          "由 `hf e` 得 `a = x`，把 `ha : s a` 沿等式送到 `s x`。反向直接取 `x` 为见证。"
+        ],
+        "solution": "funext x\napply propext\nconstructor\n· rintro ⟨a, ha, e⟩\n  rw [← hf e]\n  exact ha\n· intro hx\n  exact ⟨x, hx, rfl⟩",
+        "explanation": "反向包含对任意函数都成立。正向包含用到了单射性，它保证原像中选出的 `a` 就是当前的 `x`。"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "title": "数论与算术",
+    "description": "构造整除见证，配合 omega 证明连续整数的乘积为偶数。",
+    "reading": [
+      {
+        "title": "Mathematics in Lean · 初等数论",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C05_Elementary_Number_Theory.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "整除的见证",
+        "concept": "∣",
+        "intro": "在自然数中，`d ∣ n` 表示存在 `k` 使 `n = d * k`。这里的 `∣` 是整除符号。证明整除时，可以直接交出商与等式证明。",
+        "task": "构造一个见证，证明 7 整除 42。",
+        "setup": "",
+        "statement": "theorem seven_divides : 7 ∣ 42 := by",
+        "hints": [
+          "找一个自然数 `k` 使 `42 = 7 * k`。",
+          "用 `⟨k, rfl⟩`，把 `k` 换成具体的商。"
+        ],
+        "solution": "exact ⟨6, rfl⟩",
+        "explanation": "`rfl` 可以核对具体自然数的乘法。构造式证明还明确给出了一个可行的商。"
+      },
+      {
+        "title": "合并两个倍数",
+        "concept": "Nat.mul_add",
+        "intro": "从 `h : d ∣ a` 用 `rcases h with ⟨k, hk⟩` 取出商和等式。分配律 `Nat.mul_add d u v` 将 `d * (u + v)` 展开成两项。",
+        "task": "若 d 同时整除 a 和 b，构造见证证明 d 整除它们的和。",
+        "setup": "",
+        "statement": "theorem divides_sum (d a b : Nat)\n    (ha : d ∣ a) (hb : d ∣ b) : d ∣ a + b := by",
+        "hints": [
+          "分别从 `ha`、`hb` 提取商 `u`、`v`。和的商应该是多少？",
+          "用 `refine ⟨u + v, ?_⟩`，再改写两个等式和乘法分配律。"
+        ],
+        "solution": "rcases ha with ⟨u, hu⟩\nrcases hb with ⟨v, hv⟩\nrefine ⟨u + v, ?_⟩\nrw [hu, hv, Nat.mul_add]",
+        "explanation": "把两个倍数相加时可以把商也相加。这条性质在标准库中已有通用引理 `Nat.dvd_add`。"
+      },
+      {
+        "title": "沿因子传递",
+        "concept": "Nat.dvd_trans",
+        "intro": "`Nat.dvd_trans` 串联两条整除关系。`Nat.dvd_mul_right a b` 证明 `a ∣ a * b`，`Nat.dvd_mul_left a b` 则证明 `a ∣ b * a`。",
+        "task": "已知 d 整除 b，证明 d 也整除 a 与 b 的乘积。",
+        "setup": "",
+        "statement": "theorem divides_product (d a b : Nat) (h : d ∣ b) : d ∣ a * b := by",
+        "hints": [
+          "把 `b` 当作中间因子，只需再证明 `b ∣ a * b`。",
+          "目标中的 `b` 在乘积右侧，所以需要在它左边乘上 `a`。"
+        ],
+        "solution": "exact Nat.dvd_trans h (Nat.dvd_mul_left b a)",
+        "explanation": "可以复用标准库的整除引理，减少对具体商的操作。引理名中的 `left` 指把新因子加在左边。"
+      },
+      {
+        "title": "线性算术",
+        "concept": "omega",
+        "intro": "`omega` 会利用上下文中的自然数或整数等式与不等式，处理加减、常数倍等线性关系。优先确认目标中的乘法是否有一个固定因子。",
+        "task": "两件商品每件售价 n，加 3 元运费总计不超过 15 元。证明每件至多 6 元。",
+        "setup": "",
+        "statement": "theorem price_bound (n : Nat) (h : 2 * n + 3 ≤ 15) : n ≤ 6 := by",
+        "hints": [
+          "目标和条件中只有一个变量，乘数 2 是常数。",
+          "直接用 `omega`，它会读取假设 `h`。"
+        ],
+        "solution": "omega",
+        "explanation": "约束推出 `2 * n ≤ 12`，进而 `n ≤ 6`。若乘法两边都是变量，通常应先用其他引理把问题拆小。"
+      },
+      {
+        "title": "相邻数的奇偶性",
+        "concept": "omega",
+        "intro": "`%` 表示取余。`omega` 也能处理常数作除数的余数、整除及相关的逻辑组合。在这里偶数就是 2 的倍数。",
+        "task": "证明相邻的两个自然数中至少有一个是偶数。",
+        "setup": "",
+        "statement": "theorem adjacent_even (n : Nat) : 2 ∣ n ∨ 2 ∣ n + 1 := by",
+        "hints": [
+          "如果 n 是奇数，n + 1 的余数就会变为 0。",
+          "不必自己选择左边还是右边，试着让 `omega` 处理整个析取。"
+        ],
+        "solution": "omega",
+        "explanation": "无论 n 的余数是 0 还是 1，至少有一项能被 2 整除。下一关可以把这条析取当作分支依据。"
+      },
+      {
+        "title": "相邻数的乘积",
+        "concept": "rcases",
+        "intro": "`n * (n + 1)` 有两个含变量的因子。先用 `have` 在当前证明中建立相邻数的奇偶性，再复用整除传递性处理乘法。",
+        "task": "证明任意两个连续自然数的乘积都是偶数。",
+        "setup": "",
+        "statement": "theorem even_pair (n : Nat) : 2 ∣ n * (n + 1) := by",
+        "hints": [
+          "先写 `have h : 2 ∣ n ∨ 2 ∣ n + 1 := by omega`。用 `rcases h with a | b` 分两种情况。",
+          "左分支使用 `Nat.dvd_mul_right n (n + 1)`，右分支使用 `Nat.dvd_mul_left (n + 1) n`。分别用 `Nat.dvd_trans` 串联。"
+        ],
+        "solution": "have h : 2 ∣ n ∨ 2 ∣ n + 1 := by omega\nrcases h with a | b\n· exact Nat.dvd_trans a (Nat.dvd_mul_right n (n + 1))\n· exact Nat.dvd_trans b (Nat.dvd_mul_left (n + 1) n)",
+        "explanation": "先隔离出线性算术擅长的子目标，再通过整除关系把偶性传递给乘积。两个分支唯一的区别是偶因子所在的位置。"
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "title": "代数结构",
+    "description": "从幺半群的公理出发，推导群的消去律和乘积求逆公式。",
+    "reading": [
+      {
+        "title": "Mathematics in Lean · 群与环",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C09_Groups_and_Rings.html"
+      },
+      {
+        "title": "Lean 4 定理证明 · 类型类",
+        "url": "https://www.leanprover.cn/tp-lean-zh/TypeClasses/"
+      }
+    ],
+    "levels": [
+      {
+        "title": "抽象单位元",
+        "concept": "extends",
+        "intro": "幺半群有满足结合律的运算和双侧单位元 `e`。`extends Mul α` 继承了乘法符号 `*`。`open TinyMonoid` 让我们可以直接使用公理 `unitL`、`unitR` 和 `assoc`。",
+        "task": "在任意幺半群中，证明左右各乘一次单位元仍是原元素。",
+        "setup": "class TinyMonoid (α : Type) extends Mul α where\n  e : α\n  assoc : ∀ a b c : α, a * b * c = a * (b * c)\n  unitL : ∀ x : α, e * x = x\n  unitR : ∀ x : α, x * e = x\n\nopen TinyMonoid",
+        "statement": "theorem both_units {α : Type} [TinyMonoid α] (x : α) :\n    e * x * e = x := by",
+        "hints": [
+          "`*` 默认左结合，先看最里面的 `e * x`。",
+          "用 `rw` 依次应用左单位律和右单位律。"
+        ],
+        "solution": "rw [unitL, unitR]",
+        "explanation": "只要一个类型提供了这些公理，同一证明就能处理它的运算。这里没有假设乘法可交换。"
+      },
+      {
+        "title": "移动括号",
+        "concept": "assoc",
+        "intro": "结合律 `assoc a b c` 把 `(a * b) * c` 改写为 `a * (b * c)`。用 `←` 可反向移动括号，所有因子的相对顺序保持不变。",
+        "task": "把四个元素的乘积从完全右结合改成完全左结合。",
+        "setup": "class TinyMonoid (α : Type) extends Mul α where\n  e : α\n  assoc : ∀ a b c : α, a * b * c = a * (b * c)\n  unitL : ∀ x : α, e * x = x\n  unitR : ∀ x : α, x * e = x\n\nopen TinyMonoid",
+        "statement": "theorem regroup {α : Type} [TinyMonoid α] (a b c d : α) :\n    a * (b * (c * d)) = a * b * c * d := by",
+        "hints": [
+          "先把 `c * d` 整体当作第三个元素。",
+          "可以用 `rw [← assoc a b (c * d)]`，再反向使用一次结合律。"
+        ],
+        "solution": "rw [← assoc a b (c * d), ← assoc]",
+        "explanation": "第一次得到 `(a * b) * (c * d)`，第二次得到 `((a * b) * c) * d`，没有交换任何因子。"
+      },
+      {
+        "title": "单位元唯一",
+        "concept": "calc",
+        "intro": "如果某个元素 `u` 左乘任意元素都不改变它，试试让它左乘已有的单位元 `e`。`calc` 可以用若干首尾相接的等式写出这条推理。",
+        "task": "证明任何满足左单位律的元素 u 都等于 e。",
+        "setup": "class TinyMonoid (α : Type) extends Mul α where\n  e : α\n  assoc : ∀ a b c : α, a * b * c = a * (b * c)\n  unitL : ∀ x : α, e * x = x\n  unitR : ∀ x : α, x * e = x\n\nopen TinyMonoid",
+        "statement": "theorem unique_unit {α : Type} [TinyMonoid α] (u : α)\n    (h : ∀ x : α, u * x = x) : u = e := by",
+        "hints": [
+          "同一个乘积 `u * e` 可以用两种不同的规律化简。",
+          "`(unitR u).symm` 证明 `u = u * e`，`h e` 证明下一个等式。"
+        ],
+        "solution": "calc\n  u = u * e := (unitR u).symm\n  _ = e := h e",
+        "explanation": "选用恰当的中间项，左右单位律就可以各自发挥作用。`calc` 的下划线引用上一行等式的右端。"
+      },
+      {
+        "title": "撤销左乘",
+        "concept": "inv",
+        "intro": "群在幺半群的基础上为每个元素加入双侧逆元 `inv x`。左乘 `x` 后再左乘 `inv x`，可以用结合律把逆元和原元素放到一起。",
+        "task": "证明用 x 的逆元左乘 x 与 y 的乘积，结果为 y。",
+        "setup": "class TinyMonoid (α : Type) extends Mul α where\n  e : α\n  assoc : ∀ a b c : α, a * b * c = a * (b * c)\n  unitL : ∀ x : α, e * x = x\n  unitR : ∀ x : α, x * e = x\n\nopen TinyMonoid\n\nclass TinyGroup (α : Type) extends TinyMonoid α where\n  inv : α → α\n  invL : ∀ x : α, inv x * x = e\n  invR : ∀ x : α, x * inv x = e\n\nopen TinyGroup",
+        "statement": "theorem undo_left {α : Type} [TinyGroup α] (x y : α) :\n    inv x * (x * y) = y := by",
+        "hints": [
+          "用反向结合律把左边改成 `(inv x * x) * y`。",
+          "顺次使用左逆元律 `invL` 与左单位律 `unitL`。"
+        ],
+        "solution": "rw [← assoc, invL, unitL]",
+        "explanation": "括号移动后就能先化简逆元与原元素的乘积。这也是下关消去等式两边公共因子的关键。"
+      },
+      {
+        "title": "左消去律",
+        "concept": "simp only",
+        "intro": "对等式两边同时左乘 `inv x`，就能利用上关的规律。`simp only [规则] at k` 在假设 `k` 中反复使用给出的简化规则。",
+        "task": "从 x * y 与 x * z 相等推出 y 与 z 相等。",
+        "setup": "class TinyMonoid (α : Type) extends Mul α where\n  e : α\n  assoc : ∀ a b c : α, a * b * c = a * (b * c)\n  unitL : ∀ x : α, e * x = x\n  unitR : ∀ x : α, x * e = x\n\nopen TinyMonoid\n\nclass TinyGroup (α : Type) extends TinyMonoid α where\n  inv : α → α\n  invL : ∀ x : α, inv x * x = e\n  invR : ∀ x : α, x * inv x = e\n\nopen TinyGroup",
+        "statement": "theorem cancel_left {α : Type} [TinyGroup α] (x y z : α)\n    (h : x * y = x * z) : y = z := by",
+        "hints": [
+          "用 `have k := congrArg (fun p => inv x * p) h` 得到新等式。",
+          "在 `k` 中用 `← assoc`、`invL` 和 `unitL` 化简两侧。"
+        ],
+        "solution": "have k := congrArg (fun p => inv x * p) h\nsimp only [← assoc, invL, unitL] at k\nexact k",
+        "explanation": "消去律说明固定一个左因子得到的乘法函数是单射。它的左逆正是左乘这个因子的逆元。"
+      },
+      {
+        "title": "乘积求逆",
+        "concept": "calc",
+        "intro": "群的乘法未必可交换。设 `p = x * y`，候选逆元 `q = inv y * inv x`，先证明 `p * q = e`，再用 `inv p * (p * q)` 把 `inv p` 与 `q` 联系起来。",
+        "task": "证明两个元素的乘积取逆，等于先取逆再按反序相乘。",
+        "setup": "class TinyMonoid (α : Type) extends Mul α where\n  e : α\n  assoc : ∀ a b c : α, a * b * c = a * (b * c)\n  unitL : ∀ x : α, e * x = x\n  unitR : ∀ x : α, x * e = x\n\nopen TinyMonoid\n\nclass TinyGroup (α : Type) extends TinyMonoid α where\n  inv : α → α\n  invL : ∀ x : α, inv x * x = e\n  invR : ∀ x : α, x * inv x = e\n\nopen TinyGroup",
+        "statement": "theorem reverse_inverse {α : Type} [TinyGroup α] (x y : α) :\n    inv (x * y) = inv y * inv x := by",
+        "hints": [
+          "先 `have h : (x * y) * (inv y * inv x) = e := by`，用结合律把 `y * inv y` 凑在一起。",
+          "对目标左侧补上右单位元，用 `← h` 替换它。然后使用反向结合律、左逆元律和左单位律。"
+        ],
+        "solution": "have h : (x * y) * (inv y * inv x) = e := by\n  rw [assoc, ← assoc y, invR, unitL, invR]\ncalc\n  inv (x * y) = inv (x * y) * e := (unitR _).symm\n  _ = inv (x * y) * ((x * y) * (inv y * inv x)) := by rw [h]\n  _ = inv y * inv x := by rw [← assoc, invL, unitL]",
+        "explanation": "反序保证 `y` 与 `inv y` 可以先配对，随后才是 `x` 与 `inv x`。整条推导只用了群公理。"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "title": "综合挑战",
+    "description": "组合量词、函数与不等式，证明单调数列趋于正无穷的判据。",
+    "reading": [
+      {
+        "title": "Mathematics in Lean · 逻辑 · 序列与收敛",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C03_Logic.html"
+      },
+      {
+        "title": "Mathematics in Lean · 集合和函数",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C04_Sets_and_Functions.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "从某项起",
+        "concept": "Eventually",
+        "intro": "本章研究自然数列 `u : Nat → Nat`，下标从 0 开始。`Eventually p` 表示从某个下标 `N` 开始，每一个下标 `n` 都满足性质 `p n`。",
+        "task": "找一个起始下标，证明从这项起 n + 3 始终至少为 12。",
+        "setup": "def Eventually (p : Nat → Prop) : Prop :=\n  ∃ N, ∀ n, N ≤ n → p n",
+        "statement": "theorem after_nine : Eventually (fun n => 12 ≤ n + 3) := by",
+        "hints": [
+          "先挑选能保证结论成立的下标 `N`，它不必是最小的。",
+          "用 `refine ⟨9, ?_⟩`，再引入任意 `n` 和 `9 ≤ n` 的证明。"
+        ],
+        "solution": "refine ⟨9, ?_⟩\nintro n hn\nomega",
+        "explanation": "存在量词给出起点，全称量词确保此后的每一项都有效。只检查第 9 项本身还不够。"
+      },
+      {
+        "title": "统一起点",
+        "concept": "max",
+        "intro": "两个性质可能分别从不同的下标开始成立。取两个起点的最大值 `max i j`，可以同时确保两项要求。",
+        "task": "证明两个最终成立的性质，其合取也最终成立。",
+        "setup": "def Eventually (p : Nat → Prop) : Prop :=\n  ∃ N, ∀ n, N ≤ n → p n",
+        "statement": "theorem eventually_both (p q : Nat → Prop)\n    (hp : Eventually p) (hq : Eventually q) :\n    Eventually (fun n => p n ∧ q n) := by",
+        "hints": [
+          "用 `rcases` 分别取出起点 `i`、`j` 和适用于后续下标的证明 `hi`、`hj`。",
+          "选 `max i j`，引入 `n` 和下界 `hn` 后，可用 `hi n (by omega)` 与 `hj n (by omega)`。"
+        ],
+        "solution": "rcases hp with ⟨i, hi⟩\nrcases hq with ⟨j, hj⟩\nrefine ⟨max i j, ?_⟩\nintro n hn\nexact ⟨hi n (by omega), hj n (by omega)⟩",
+        "explanation": "只有同时达到两个起点，才能保证两条结论都适用。这个技巧也常用于合并多个极限条件。"
+      },
+      {
+        "title": "任意高度",
+        "concept": "∀ ∃",
+        "intro": "`Escapes u` 表示数列 u 趋于正无穷。对任意给定的高度 `b`，都能找到一个起点，使此后所有项至少达到这个高度。起点可以依赖 `b`。",
+        "task": "证明数列 n ↦ 2 * n + 1 趋于正无穷。",
+        "setup": "def Eventually (p : Nat → Prop) : Prop :=\n  ∃ N, ∀ n, N ≤ n → p n\n\ndef Escapes (u : Nat → Nat) : Prop :=\n  ∀ b, Eventually (fun n => b ≤ u n)",
+        "statement": "theorem odds_escape : Escapes (fun n => 2 * n + 1) := by",
+        "hints": [
+          "先 `intro b`，再根据 `b` 选起点。",
+          "选 `b` 为起点。引入下标 n 和下界后，用 `change b ≤ 2 * n + 1` 显式写出目标，再用 `omega`。"
+        ],
+        "solution": "intro b\nrefine ⟨b, ?_⟩\nintro n hn\nchange b ≤ 2 * n + 1\nomega",
+        "explanation": "先给高度再选起点，这个量词顺序允许更高的要求对应更晚的起点。`N = b` 已足够。"
+      },
+      {
+        "title": "比较两条数列",
+        "concept": "Nat.le_trans",
+        "intro": "如果数列 `v` 从某一项起始终不低于 `u`，而 `u` 最终能达到任意高度，那么 `v` 也一样。这里两个起点分别由比较关系和高度要求给出。",
+        "task": "证明一条数列最终不低于趋向正无穷的数列时，它也趋向正无穷。",
+        "setup": "def Eventually (p : Nat → Prop) : Prop :=\n  ∃ N, ∀ n, N ≤ n → p n\n\ndef Escapes (u : Nat → Nat) : Prop :=\n  ∀ b, Eventually (fun n => b ≤ u n)",
+        "statement": "theorem escape_comparison (u v : Nat → Nat) (hu : Escapes u)\n    (h : Eventually (fun n => u n ≤ v n)) : Escapes v := by",
+        "hints": [
+          "固定高度 `b` 后，分别拆开 `hu b` 和 `h` 得到两个起点。",
+          "从两个起点的 `max` 开始，先证 `b ≤ u n`，再接上 `u n ≤ v n`。"
+        ],
+        "solution": "intro b\nrcases hu b with ⟨i, hi⟩\nrcases h with ⟨j, hj⟩\nrefine ⟨max i j, ?_⟩\nintro n hn\nexact Nat.le_trans (hi n (by omega)) (hj n (by omega))",
+        "explanation": "比较关系的起点可以固定，达到给定高度的起点则随高度变化。取最大值保证二者在同一下标处成立。"
+      },
+      {
+        "title": "嵌套下标",
+        "concept": "∘",
+        "intro": "在复合数列 `(v ∘ u) n = v (u n)` 中，内层的输出成了外层的下标。可以先为外层找到所需下标，再把这个下标作为内层要达到的高度。",
+        "task": "证明两个趋于正无穷的自然数列复合后仍趋于正无穷。",
+        "setup": "def Eventually (p : Nat → Prop) : Prop :=\n  ∃ N, ∀ n, N ≤ n → p n\n\ndef Escapes (u : Nat → Nat) : Prop :=\n  ∀ b, Eventually (fun n => b ≤ u n)",
+        "statement": "theorem escape_comp (u v : Nat → Nat)\n    (hu : Escapes u) (hv : Escapes v) : Escapes (v ∘ u) := by",
+        "hints": [
+          "固定高度 `b`，先拆 `hv b` 得到起点 `j`。接着拆 `hu j` 得到起点 `i`。",
+          "选 `i` 为复合数列的起点。若 `i ≤ n`，先得到 `j ≤ u n`，再将外层结论用于 `u n`。"
+        ],
+        "solution": "intro b\nrcases hv b with ⟨j, hj⟩\nrcases hu j with ⟨i, hi⟩\nrefine ⟨i, ?_⟩\nintro n hn\nexact hj (u n) (hi n hn)",
+        "explanation": "这里需要从外向内选择起点，再从内向外使用证明。整个过程不要求数列单调。"
+      },
+      {
+        "title": "无上界判据",
+        "concept": "↔",
+        "intro": "`Unbounded u` 表示给出任何高度，都至少能找到一项严格超过它。`Nondecreasing u` 表示下标增大时数值不会下降。利用单调性，可以把一次超过升级为此后一直达到。",
+        "task": "证明单调不减的自然数列无上界，当且仅当它趋于正无穷。",
+        "setup": "def Eventually (p : Nat → Prop) : Prop :=\n  ∃ N, ∀ n, N ≤ n → p n\n\ndef Escapes (u : Nat → Nat) : Prop :=\n  ∀ b, Eventually (fun n => b ≤ u n)\n\ndef Nondecreasing (u : Nat → Nat) : Prop :=\n  ∀ i j, i ≤ j → u i ≤ u j\n\ndef Unbounded (u : Nat → Nat) : Prop :=\n  ∀ b, ∃ n, b < u n",
+        "statement": "theorem unbounded_iff_escape (u : Nat → Nat)\n    (hm : Nondecreasing u) : Unbounded u ↔ Escapes u := by",
+        "hints": [
+          "用 `constructor`。正向取 `h b` 给出的下标 `i` 作起点，引入 `n` 和 `hin`，再用 `hm i n hin`。",
+          "反向要得到严格不等式，使用 `h (b + 1)`。将它给出的起点 `i` 代回后续结论，使用 `Nat.le_refl i`。"
+        ],
+        "solution": "constructor\n· intro h b\n  rcases h b with ⟨i, hi⟩\n  refine ⟨i, ?_⟩\n  intro n hin\n  have k := hm i n hin\n  omega\n· intro h b\n  rcases h (b + 1) with ⟨i, hi⟩\n  exact ⟨i, hi i (Nat.le_refl i)⟩",
+        "explanation": "正向证明中，单调性把一个见证推广到所有后续下标。反向只取起点本身就够了。把高度提高到 `b + 1`，就能从非严格下界得到严格不等式。"
+      }
+    ]
+  }
+]

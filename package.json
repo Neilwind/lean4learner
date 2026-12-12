@@ -1,0 +1,13 @@
+{
+  "name": "lean-quest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "在本机用 Lean 4 闯关学习定理证明",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+  }
+}

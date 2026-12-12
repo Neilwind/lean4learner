@@ -1,0 +1,577 @@
+[
+  {
+    "id": 1,
+    "title": "证明初探",
+    "description": "读懂证明目标，用计算、已知条件和改写证明自然数等式。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 证明策略",
+        "url": "https://www.leanprover.cn/tp-lean-zh/Tactics/"
+      },
+      {
+        "title": "Mathematics in Lean · 基础",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C02_Basics.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "第一个证明",
+        "concept": "rfl",
+        "intro": "`theorem` 声明定理。`(n : Nat)` 表示任取一个自然数 n，最后一个冒号后面是要证明的等式。\n`by` 开启证明。输入策略 `rfl`，让 Lean 检查等式两边能否按定义算成同一个式子。",
+        "task": "证明任意自然数加上 0 仍等于它自己。",
+        "statement": "theorem first_proof (n : Nat) : n + 0 = n := by",
+        "hints": [
+          "Lean 按第二个参数定义自然数加法。第二个参数为 0 时，左边可以直接算成 n。",
+          "在证明区输入小写的 `rfl` 即可，题目已经写好了 `by`。"
+        ],
+        "solution": "rfl",
+        "explanation": "`rfl` 使用等号的自反性。这里 `n + 0` 按定义化为 `n`，于是目标变成了 `n = n`。"
+      },
+      {
+        "title": "使用已知条件",
+        "concept": "exact",
+        "intro": "括号里也可以放证明。`(h : a = b)` 表示我们手上有一份名为 `h` 的证据，内容是 a 等于 b。\n当一份证据的类型正好是目标时，用 `exact` 交给 Lean。",
+        "task": "把已知的 a 等于 b 直接交给 Lean，完成这一步证明。",
+        "statement": "theorem use_fact (a b : Nat) (h : a = b) : a = b := by",
+        "hints": [
+          "比较 `h` 冒号后的命题与目标。它们是否完全一样？",
+          "写 `exact`，空一格，再写证据的名字 `h`。"
+        ],
+        "solution": "exact h",
+        "explanation": "`exact h` 让 Lean 比较 h 的类型和目标。后面我们会把更复杂的证明也交给 `exact`。"
+      },
+      {
+        "title": "零在左边",
+        "concept": "Nat.zero_add",
+        "intro": "面对 `0 + n`，Lean 还不知道第二个参数 n 是 0 还是后继数，计算会停住。\n可以借用库中已有的定理。`Nat.zero_add k` 是 `0 + k = k` 的证明，空格表示给定理传入参数。",
+        "task": "调用库中的定理，证明从零开始加 n 步就会得到 n。",
+        "statement": "theorem start_at_zero (n : Nat) : 0 + n = n := by",
+        "hints": [
+          "先试一下 `rfl`，看看与第一关哪里不同。",
+          "用 `exact` 提交 `Nat.zero_add` 在 n 处的证明，两个词之间用空格分隔。"
+        ],
+        "solution": "exact Nat.zero_add n",
+        "explanation": "`Nat` 是名字空间。`Nat.zero_add` 对每个自然数都适用，传入 `n` 就得到了当前等式的证明。"
+      },
+      {
+        "title": "替换相等的量",
+        "concept": "rw",
+        "intro": "`rw [h]` 用等式 `h` 改写目标。若 `h : a = b`，它会把匹配到的 a 替换成 b。\n改写后如果两边已经相同，`rw` 通常会自动结束证明。",
+        "task": "已知 a 等于 b，证明给它们各加 3 后仍然相等。",
+        "statement": "theorem same_shift (a b : Nat) (h : a = b) : a + 3 = b + 3 := by",
+        "hints": [
+          "这里 `h` 本身只证明了 `a = b`，可以用它改写更大的式子。",
+          "使用 `rw`，把 `h` 放在方括号里。"
+        ],
+        "solution": "rw [h]",
+        "explanation": "改写在加法内部进行，把目标变成 `b + 3 = b + 3`。同样的技巧也适用于其他函数。"
+      },
+      {
+        "title": "反向改写",
+        "concept": "rw [← h]",
+        "intro": "当目标只出现了等式右侧的量，可以用 `rw [← h]` 从右往左替换。Lean 也接受键盘写法 `rw [<- h]`。",
+        "task": "已知 0 加 a 等于 b，把 b 加 1 改写成 a 加 1。",
+        "statement": "theorem reverse_step (a b : Nat) (h : 0 + a = b) : b + 1 = a + 1 := by",
+        "hints": [
+          "先把左边的 b 换成 `0 + a`，再消去开头的 0。",
+          "第一行写 `rw [← h]`，第二行用 `rw [Nat.zero_add]`。"
+        ],
+        "solution": "rw [← h]\nrw [Nat.zero_add]",
+        "explanation": "第一次改写让目标里出现了 `0 + a`。第二次改写时，Lean 从这个式子推断出 `Nat.zero_add` 需要的参数。"
+      },
+      {
+        "title": "重排三个加数",
+        "concept": "Nat.add_assoc",
+        "intro": "`Nat.add_assoc a b c` 把 `(a + b) + c` 改成 `a + (b + c)`。`Nat.add_comm b c` 则把 `b + c` 改成 `c + b`。\n可以在 `rw` 的方括号里按顺序列出多条规则，用逗号分开。",
+        "task": "先改变括号的位置，再交换后两个加数，证明给定等式。",
+        "statement": "theorem rearrange (a b c : Nat) : (a + b) + c = a + (c + b) := by",
+        "hints": [
+          "想交换 b 和 c，先用结合律让它们出现在同一对括号里。",
+          "先用 `Nat.add_assoc a b c`，再指定 `Nat.add_comm b c`，避免交换最外层的两项。"
+        ],
+        "solution": "rw [Nat.add_assoc a b c, Nat.add_comm b c]",
+        "explanation": "结合律和交换律各负责一步。给交换律写明参数，就能精确控制改写的位置。"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "类型与函数",
+    "description": "用类型描述数据，构造匿名函数，理解复合、泛型和依值函数。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 依值类型论",
+        "url": "https://www.leanprover.cn/tp-lean-zh/DependentTypeTheory/"
+      }
+    ],
+    "levels": [
+      {
+        "title": "读取一对数据",
+        "concept": "Prod",
+        "intro": "`Nat × Bool` 是一对数据的类型。第一项是自然数，第二项是布尔值 `true` 或 `false`。用 `p.1` 和 `p.2` 分别取出它们。\n看看目标中哪一项参加了加法。",
+        "task": "已知一对数据中的数字为 4，证明它加 1 等于 5。",
+        "statement": "theorem read_pair (p : Nat × Bool) (h : p.1 = 4) : p.1 + 1 = 5 := by",
+        "hints": [
+          "`p.1` 是完整的表达式，它也可以像变量一样被替换。",
+          "用 `h` 改写目标，剩下的自然数运算可以直接计算。"
+        ],
+        "solution": "rw [h]",
+        "explanation": "`p.1` 的类型为 `Nat`，所以可以加 1。`p.2` 的类型是 `Bool`，Lean 在检查类型时就会区分这两项。"
+      },
+      {
+        "title": "给函数传参",
+        "concept": "congrArg",
+        "intro": "`f : Nat → Bool` 接受一个自然数并返回布尔值。写作 `f x` 就是把 x 交给 f。\n`congrArg f h` 将输入相等的证明 `h` 转成输出相等的证明。这里的等号表示命题，等号两侧是布尔值。",
+        "task": "证明同一个判断函数对相等的输入给出相等的结果。",
+        "statement": "theorem same_answer (f : Nat → Bool) (x y : Nat) (h : x = y) : f x = f y := by",
+        "hints": [
+          "`h` 证明输入相同。要把这个结论放进 f 里，可以用 `congrArg`。",
+          "在 `exact` 后面依次写 `congrArg`、函数名和等式证明名。"
+        ],
+        "solution": "exact congrArg f h",
+        "explanation": "这里也能用 `rw [h]`。`congrArg` 直接给出一个新证明，后面可以继续把它传给其他定理。"
+      },
+      {
+        "title": "写一个匿名函数",
+        "concept": "fun",
+        "intro": "`fun x => x + 1` 表示把输入 x 加 1 的函数。`∃ f : Nat → Nat, ...` 表示存在一个满足后面条件的函数 f。\n用 `exact ⟨函数, 证明⟩` 同时交出函数和它满足条件的证据。这里可以用 `rfl` 检验计算结果。",
+        "task": "构造一个函数，让它把给定的自然数 n 变为 n 的两倍。",
+        "statement": "theorem build_double (n : Nat) : ∃ f : Nat → Nat, f n = n + n := by",
+        "hints": [
+          "先把输入命名为 x，函数体写成把 x 与自己相加的式子。",
+          "把 `fun x => x + x` 和 `rfl` 依次放在 `⟨` 与 `⟩` 之间，用逗号分隔。"
+        ],
+        "solution": "exact ⟨fun x => x + x, rfl⟩",
+        "explanation": "把 n 传给这个函数，函数体里的两个 x 都变成 n。目标只约束了输入 n，这个解法对其他自然数也能完成翻倍。"
+      },
+      {
+        "title": "串联两个函数",
+        "concept": "Function.comp",
+        "intro": "`α β γ : Type` 表示三种任意类型。只要前一个函数的输出类型与后一个的输入类型一致，就能复合。\n`(g ∘ f) a` 按定义就是 `g (f a)`，先算右侧的 f。",
+        "task": "已知 f 把 a 映到 b，证明复合函数在 a 处的结果等于 g 在 b 处的结果。",
+        "statement": "theorem chain_maps (α β γ : Type) (f : α → β) (g : β → γ) (a : α) (b : β) (h : f a = b) : (g ∘ f) a = g b := by",
+        "hints": [
+          "先在心里把复合展开。目标两边最外层都是同一个函数。",
+          "使用 `congrArg g h`，Lean 会在检查时展开函数复合。"
+        ],
+        "solution": "exact congrArg g h",
+        "explanation": "证明没有依赖任何特定类型的运算。今后把 α 换成字符串、β 换成列表，推理仍然适用。"
+      },
+      {
+        "title": "把类型当作参数",
+        "concept": "依值函数",
+        "intro": "`(α : Type) → α → α` 先接收类型 α，再接收一个该类型的值，返回值的类型也取决于 α。这就是依值函数。\n`fun a b => ...` 一次写出两个参数。把类型和值依次传入时，可以写 `f Bool true`。",
+        "task": "构造一个可用于任意类型的函数，使它在 Bool 类型上保留 true。",
+        "statement": "theorem polymorphic_id : ∃ f : (α : Type) → α → α, f Bool true = true := by",
+        "hints": [
+          "不知道 α 究竟是哪种类型时，手边唯一现成的 α 类型的值就是第二个参数。",
+          "试用 `fun _ x => x` 作为函数，`_` 表示函数体不需要给第一个参数起名。"
+        ],
+        "solution": "exact ⟨fun _ x => x, rfl⟩",
+        "explanation": "在 `f Bool true` 中，第一个实参 `Bool` 决定第二个实参的类型。换成 `f Nat 7`，同一个函数就会给出 7。"
+      },
+      {
+        "title": "证明函数相等",
+        "concept": "funext",
+        "intro": "函数相等可以逐点证明。策略 `funext x` 取一个任意输入 x，把 `f = g` 变成 `f x = g x`。\n`(fun x => x)` 是恒等函数。让它接在 f 之后，看看输出会发生什么。",
+        "task": "证明先执行 f 再执行恒等函数，得到的函数仍是 f。",
+        "statement": "theorem after_identity (α β : Type) (f : α → β) : (fun y : β => y) ∘ f = f := by",
+        "hints": [
+          "第一行用 `funext x`，把函数之间的等式变成输出之间的等式。",
+          "复合展开后，恒等函数把 `f x` 原样交还。用 `rfl` 结束。"
+        ],
+        "solution": "funext x\nrfl",
+        "explanation": "逐点证明把函数等式变成了普通的值相等。此处展开定义就足够，遇到更复杂的函数还可在 `funext` 后用 `rw`。"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "title": "命题逻辑",
+    "description": "引入假设，拆分目标，处理合取、析取、否定和双向蕴含。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 命题与证明",
+        "url": "https://www.leanprover.cn/tp-lean-zh/PropositionsAndProofs/"
+      },
+      {
+        "title": "Mathematics in Lean · 逻辑",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C03_Logic.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "假设前提成立",
+        "concept": "intro",
+        "intro": "`P : Prop` 表示 P 是一个命题。`P → Q` 读作“如果 P，那么 Q”。\n面对蕴含目标，`intro hp` 暂时假设 P 成立，得到 `hp : P`，接下来只需证明 Q。",
+        "task": "证明任意命题 P 都能推出它自己。",
+        "statement": "theorem echo (P : Prop) : P → P := by",
+        "hints": [
+          "先引入箭头左侧的 P，给它的证明取名 `hp`。",
+          "现在目标与 `hp` 的类型相同，用 `exact` 把它交回去。"
+        ],
+        "solution": "intro hp\nexact hp",
+        "explanation": "也可以写 `exact fun hp => hp`。蕴含的证明像一个函数，接收前提的证据，返回结论的证据。"
+      },
+      {
+        "title": "串联两条推论",
+        "concept": "函数应用",
+        "intro": "若 `f : P → Q` 且 `hp : P`，函数应用 `f hp` 就是一份 Q 的证明。\n当一个证明还要交给另一个函数时，用括号把内层应用括起来。",
+        "task": "已知 P 能推出 Q，Q 能推出 R，证明 P 能推出 R。",
+        "statement": "theorem implication_chain (P Q R : Prop) (f : P → Q) (g : Q → R) : P → R := by",
+        "hints": [
+          "用 `intro hp` 拿到起点 P，把 `hp` 交给 f。",
+          "把刚得到的 `f hp` 整体交给 g，用 `exact` 提交结果。"
+        ],
+        "solution": "intro hp\nexact g (f hp)",
+        "explanation": "Lean 先检查 `f hp : Q`，再检查 `g (f hp) : R`。这和前一章复合两个普通函数的类型检查方式相同。"
+      },
+      {
+        "title": "合取的两半",
+        "concept": "constructor",
+        "intro": "`P ∧ Q` 表示 P 和 Q 都成立。若 `h : P ∧ Q`，就能用 `h.1` 取到 P，用 `h.2` 取到 Q。\n对合取目标使用 `constructor`，Lean 会依次要求左右两份证明。每个子目标可用 `·` 开头单独处理。",
+        "task": "已知 P 和 Q 同时成立，按相反顺序组装它们。",
+        "statement": "theorem swap_both (P Q : Prop) (h : P ∧ Q) : Q ∧ P := by",
+        "hints": [
+          "用 `constructor` 将目标按顺序分解成 Q 和 P。",
+          "第一行子证明是 `· exact h.2`，下一行再取另一半。"
+        ],
+        "solution": "constructor\n· exact h.2\n· exact h.1",
+        "explanation": "合取的两个分量都必须给出。这份证明也可以紧凑地写成 `exact ⟨h.2, h.1⟩`。"
+      },
+      {
+        "title": "析取的两条路",
+        "concept": "cases",
+        "intro": "`P ∨ Q` 表示至少有一个成立。对 `h : P ∨ Q` 使用 `cases h with`，分别考虑 `| inl hp =>` 和 `| inr hq =>` 两种来源。\n要证明一个析取，只需交出其中一边。`Or.inl` 选择左边，`Or.inr` 选择右边。",
+        "task": "将 P 或 Q 改为 Q 或 P，分别处理原来的左右分支。",
+        "statement": "theorem swap_either (P Q : Prop) (h : P ∨ Q) : Q ∨ P := by",
+        "hints": [
+          "当 h 来自 `inl`，你手中有 P。在新目标里，P 位于右边。",
+          "先写 `cases h with`，下一行写 `| inl hp => exact Or.inr hp`。另一行把左右反过来。"
+        ],
+        "solution": "cases h with\n| inl hp => exact Or.inr hp\n| inr hq => exact Or.inl hq",
+        "explanation": "消去一个析取假设，要覆盖它的两种来源。构造一个析取结论，只需要选中能证明的那一边。"
+      },
+      {
+        "title": "从冲突得到否定",
+        "concept": "¬",
+        "intro": "`False` 表示矛盾。`¬ P` 是 `P → False` 的简写，意思是假如有 P 的证明，就能推出矛盾。\n所以证明否定时也可以使用 `intro`。",
+        "task": "已知 P 推出 Q 且 Q 不成立，证明 P 也不成立。",
+        "statement": "theorem deny_source (P Q : Prop) (f : P → Q) (nq : ¬ Q) : ¬ P := by",
+        "hints": [
+          "暂时假设 P 成立，把得到的证明交给 f。",
+          "用 `nq` 接收这份 Q 的证明，得到目标 `False`。"
+        ],
+        "solution": "intro hp\nexact nq (f hp)",
+        "explanation": "这就是逆否推理。从 P 出发得到 Q，再与已知的 `¬ Q` 冲突，即可证明 `¬ P`。"
+      },
+      {
+        "title": "双向通行",
+        "concept": "↔",
+        "intro": "`A ↔ B` 表示两个方向的蕴含都成立。用 `constructor` 产生 `A → B` 与 `B → A`。\n本关已知 P 成立。正向可以从合取里取值，反向要把两份证明拼起来。",
+        "task": "当 P 已成立时，证明“P 且 Q”与 Q 等价。",
+        "statement": "theorem keep_right (P Q : Prop) (hp : P) : (P ∧ Q) ↔ Q := by",
+        "hints": [
+          "正向引入 `h : P ∧ Q`，取出它的第二个分量。",
+          "反向引入 `hq : Q`，用 `exact ⟨hp, hq⟩`。每个 `·` 下的后续行和 `intro` 对齐。"
+        ],
+        "solution": "constructor\n· intro h\n  exact h.2\n· intro hq\n  exact ⟨hp, hq⟩",
+        "explanation": "正向只取出已有信息，反向依靠额外条件 `hp`。如果去掉这个条件，单凭 Q 通常无法构造 `P ∧ Q`。"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "title": "量词与等式",
+    "description": "处理全称和存在命题，沿等式传递性质，给复合函数寻找原像。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 量词与相等",
+        "url": "https://www.leanprover.cn/tp-lean-zh/QuantifiersEquality/"
+      },
+      {
+        "title": "Mathematics in Lean · 逻辑",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C03_Logic.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "任取一个元素",
+        "concept": "∀",
+        "intro": "`∀ x : α, P x` 表示对每个 α 类型的 x，性质 P 都成立。`P : α → Prop` 叫作谓词，它把一个对象送到一个命题。\n用 `intro x` 证明全称目标，用 `h x` 取出全称假设 h 在 x 处的结论。",
+        "task": "已知每个元素都满足 P 和 Q，证明每个元素都满足 Q。",
+        "statement": "theorem all_right (α : Type) (P Q : α → Prop) (h : ∀ x, P x ∧ Q x) : ∀ x, Q x := by",
+        "hints": [
+          "先任取一个 x，`h x` 就给出了这个 x 对应的两个性质。",
+          "从 `(h x)` 里取第二个分量，记得给函数应用加括号。"
+        ],
+        "solution": "intro x\nexact (h x).2",
+        "explanation": "因为引入的 x 没有任何特殊限制，同样的证明对每个 x 都成立。"
+      },
+      {
+        "title": "选择一个见证",
+        "concept": "∃",
+        "intro": "`∃ m, P m` 要求至少有一个 m 满足性质 P。选中的 m 叫作见证。\n`refine ⟨值, ?_⟩` 先指定见证，`?_` 表示把剩下的证明留成一个新目标。",
+        "task": "对任意自然数 n，找一个 m 使 0 加 m 等于 n。",
+        "statement": "theorem find_number : ∀ n : Nat, ∃ m : Nat, 0 + m = n := by",
+        "hints": [
+          "先 `intro n`，这样挑选 m 时就可以使用 n。",
+          "用 `refine ⟨n, ?_⟩` 给出见证，再调用第一章学过的 `Nat.zero_add`。"
+        ],
+        "solution": "intro n\nrefine ⟨n, ?_⟩\nexact Nat.zero_add n",
+        "explanation": "这里选出的 m 可以随 n 而变。若交换量词次序，就必须预先选出同一个 m 适用于所有 n。"
+      },
+      {
+        "title": "取出存在的对象",
+        "concept": "obtain",
+        "intro": "面对 `h : ∃ x, P x`，`obtain ⟨a, ha⟩ := h` 为见证取名 a，并把它满足的性质命名为 ha。\n取出对象后，就可以把它连同证据传给其他函数。",
+        "task": "某个元素满足 P，且满足 P 的元素都满足 Q。证明存在满足 Q 的元素。",
+        "statement": "theorem carry_witness (α : Type) (P Q : α → Prop) (h : ∃ x, P x) (step : ∀ x, P x → Q x) : ∃ x, Q x := by",
+        "hints": [
+          "先用 `obtain` 拿到 a 和 `ha : P a`，不用寻找新的元素。",
+          "`step a ha` 证明了 `Q a`，用 a 和这份证据组装存在证明。"
+        ],
+        "solution": "obtain ⟨a, ha⟩ := h\nexact ⟨a, step a ha⟩",
+        "explanation": "同一个见证可以承载多种性质。`step a` 把一般规则具体化为 `P a → Q a`，再应用到 `ha` 上。"
+      },
+      {
+        "title": "在假设中改写",
+        "concept": "rw at",
+        "intro": "`rw [h]` 默认改写目标。加上 `at hp` 后，它会改写名为 hp 的已知条件。\n若两个对象相等，那么一个对象具有的性质也可以传到另一个对象上。",
+        "task": "用 a 等于 b 这条等式，把关于 a 的证据变成关于 b 的证据。",
+        "statement": "theorem transfer (α : Type) (P : α → Prop) (a b : α) (h : a = b) (hp : P a) : P b := by",
+        "hints": [
+          "目标中已经是 b，要从左往右改写，应当在 `hp` 中找 a。",
+          "先写 `rw [h] at hp`，再检查 `hp` 的新类型。"
+        ],
+        "solution": "rw [h] at hp\nexact hp",
+        "explanation": "改写后 `hp` 成为 `P b` 的证明。也可以保留原假设，反过来用 `rw [← h]` 改写目标。"
+      },
+      {
+        "title": "把两条等式接起来",
+        "concept": "Eq.trans",
+        "intro": "若 `h : a = b`，`h.symm` 证明 `b = a`。若还有 `k : b = c`，`h.trans k` 就证明 `a = c`。\n使用传递性时，第一条等式的终点必须与下一条的起点一致。",
+        "task": "已知 b 等于 a 且 b 等于 c，经过中间点 b 证明 a 等于 c。",
+        "statement": "theorem joint (α : Type) (a b c : α) (h : b = a) (k : b = c) : a = c := by",
+        "hints": [
+          "先把 h 倒过来，获得从 a 出发的等式。",
+          "在 `h.symm` 后接 `.trans k`，用 `exact` 交出这一整份证明。"
+        ],
+        "solution": "exact h.symm.trans k",
+        "explanation": "先取对称再做传递。`h.symm.trans k` 也可以写成 `Eq.trans (Eq.symm h) k`。"
+      },
+      {
+        "title": "逆着复合找原像",
+        "concept": "满射",
+        "intro": "`∀ y, ∃ x, f x = y` 表示函数 f 是满射，每个输出都能找到原像。\n要让 `g (f x)` 命中 z，先为 g 找到合适的输入 y，再为 f 找到合适的输入 x。",
+        "task": "证明两个满射依次复合仍是满射。",
+        "statement": "theorem hit_all (α β γ : Type) (f : α → β) (g : β → γ) (hf : ∀ y, ∃ x, f x = y) (hg : ∀ z, ∃ y, g y = z) : ∀ z, ∃ x, g (f x) = z := by",
+        "hints": [
+          "先 `intro z`。用 `obtain ⟨y, hy⟩ := hg z`，随后从 `hf y` 取出 x 和 hx。",
+          "选择 x 作为见证。`congrArg g hx` 从 `g (f x)` 走到 `g y`，再用 `.trans hy` 走到 z。"
+        ],
+        "solution": "intro z\nobtain ⟨y, hy⟩ := hg z\nobtain ⟨x, hx⟩ := hf y\nrefine ⟨x, ?_⟩\nexact (congrArg g hx).trans hy",
+        "explanation": "找原像沿着 g、f 的顺序反向寻找，验证时再按 f、g 的顺序往前走。最后一行也可改成 `rw [hx, hy]`。"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "title": "策略进阶",
+    "description": "从目标倒推，记录中间结论，组合计算链、化简和分类讨论。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 证明策略",
+        "url": "https://www.leanprover.cn/tp-lean-zh/Tactics/"
+      },
+      {
+        "title": "Mathematics in Lean · 基础",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C02_Basics.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "从结论往回推",
+        "concept": "apply",
+        "intro": "`apply` 寻找一条结论与目标匹配的规则，把这条规则尚缺的前提变成新目标。例如，面对目标 Q 和 `f : P → Q`，`apply f` 会把目标变成 P。",
+        "task": "从 R 开始倒推，直到目标变成手中已有的 P。",
+        "statement": "theorem work_back (P Q R : Prop) (hp : P) (f : P → Q) (g : Q → R) : R := by",
+        "hints": [
+          "先匹配最后一个结论 R，再匹配中间结论 Q。",
+          "依次写 `apply g`、`apply f`，最后提交 `hp`。"
+        ],
+        "solution": "apply g\napply f\nexact hp",
+        "explanation": "这与 `exact g (f hp)` 构造了同样的证明。使用 `apply` 可以在每一步检查还需要什么。"
+      },
+      {
+        "title": "给中间结果命名",
+        "concept": "have",
+        "intro": "`have 名字 : 命题 := 证明` 把中间结果存入当前上下文。后面可以重复使用这个名字。\n本关两条路线都要先从 P 走到 Q。",
+        "task": "先证明一次 Q，再用这份证明同时得到 R 和 S。",
+        "statement": "theorem share_step (P Q R S : Prop) (hp : P) (f : P → Q) (g : Q → R) (k : Q → S) : R ∧ S := by",
+        "hints": [
+          "先用 f 和 hp 得到 `hq : Q`，把它保存在 `have` 语句里。",
+          "写完 `have hq : Q := f hp`，把 `g hq` 和 `k hq` 合成一对。"
+        ],
+        "solution": "have hq : Q := f hp\nexact ⟨g hq, k hq⟩",
+        "explanation": "`have` 后面的证明也可以用 `by` 开启一个缩进的策略块，适合把长证明分成几个小引理。"
+      },
+      {
+        "title": "列出计算链",
+        "concept": "calc",
+        "intro": "`calc` 可以把推理排成等式链。第一行写 `起点 = 中间项 := 证明`，之后用 `_` 代表上一行的终点。\n每一行都要给出独立理由，并保持各行缩进对齐。",
+        "task": "先交换加数 a、b，再使用已知等式 b 加 a 等于 c。",
+        "statement": "theorem two_links (a b c : Nat) (h : b + a = c) : a + b = c := by",
+        "hints": [
+          "中间项正是 `b + a`，第一步用交换律。",
+          "`calc` 下面缩进两格写 `a + b = b + a := Nat.add_comm a b`，下一行对齐写 `_ = c := h`。"
+        ],
+        "solution": "calc\n  a + b = b + a := Nat.add_comm a b\n  _ = c := h",
+        "explanation": "Lean 会把每一步用传递性连接起来。即使一条改写也能解决问题，计算链仍有助于读者看清中间式。"
+      },
+      {
+        "title": "化简一串零",
+        "concept": "simp",
+        "intro": "`simp` 使用一组标记过的化简规则反复简化表达式。`simp [h]` 还会把局部等式 h 加入本次可用的规则。\n加法两侧的零都是常见的化简对象。",
+        "task": "已知 a 为零，消去式子里所有多余的加数。",
+        "statement": "theorem clear_zeros (a b : Nat) (h : a = 0) : 0 + (a + (b + 0)) = b := by",
+        "hints": [
+          "只用 `simp` 可以去掉显式的零，但还需要告诉它 a 的值。",
+          "把 `h` 放进 `simp` 的方括号里。"
+        ],
+        "solution": "simp [h]",
+        "explanation": "化简器会继续处理改写后出现的新式子。需要控制单独某一步时，可以换用 `rw`。"
+      },
+      {
+        "title": "看条件走分支",
+        "concept": "by_cases",
+        "intro": "`if 条件 then A else B` 在条件成立时取 A，否则取 B。`by_cases h : 条件` 会给出两个目标，分别带有条件成立和不成立的证据。\n在两个分支里都可以用 `simp [h]` 计算条件表达式。",
+        "task": "证明一个自然数若为零就返回 0，否则返回它自己，结果总等于原数。",
+        "statement": "theorem choose_number (n : Nat) : (if n = 0 then 0 else n) = n := by",
+        "hints": [
+          "本题唯一的不确定条件是 `n = 0`。按它是否成立来讨论。",
+          "先写 `by_cases h : n = 0`，随后分两行各写 `· simp [h]`。"
+        ],
+        "solution": "by_cases h : n = 0\n· simp [h]\n· simp [h]",
+        "explanation": "第一个分支里 h 是 `n = 0`，第二个分支里 h 是 `¬ n = 0`。同一行化简策略可以读取不同的局部证据。"
+      },
+      {
+        "title": "验证分流器",
+        "concept": "simpa",
+        "intro": "`simpa [h] using 证据` 会同时化简目标和给出的证据，检查化简之后两者是否匹配。\n分流器在零输入时选择 a，其他时候选择 b。已知两者都满足 P。",
+        "task": "按输入分类，证明分流器无论选出哪个值都满足 P。",
+        "statement": "theorem safe_route (α : Type) (P : α → Prop) (a b : α) (ha : P a) (hb : P b) (n : Nat) : P (if n = 0 then a else b) := by",
+        "hints": [
+          "用 `by_cases` 为 `n = 0` 的真假各开一个分支。",
+          "条件成立时用 `simpa [h] using ha`，条件不成立时选择对应 b 的证据。"
+        ],
+        "solution": "by_cases h : n = 0\n· simpa [h] using ha\n· simpa [h] using hb",
+        "explanation": "两个分支分别把目标化简到 `P a` 和 `P b`。由于 P 是任意谓词，这份证明可以复用到各种筛选条件上。"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "title": "归纳与递归",
+    "description": "沿数据的构造方式证明性质，从枚举和自然数走到泛型列表。",
+    "reading": [
+      {
+        "title": "Lean 4 定理证明 · 归纳类型",
+        "url": "https://www.leanprover.cn/tp-lean-zh/InductiveTypes/"
+      },
+      {
+        "title": "Lean 4 定理证明 · 归纳和递归",
+        "url": "https://www.leanprover.cn/tp-lean-zh/InductionAndRecursion/"
+      },
+      {
+        "title": "Mathematics in Lean · 离散数学",
+        "url": "https://www.leanprover.cn/math-in-lean-zh/C06_Discrete_Mathematics.html"
+      }
+    ],
+    "levels": [
+      {
+        "title": "开关的两种状态",
+        "concept": "inductive",
+        "intro": "`inductive` 通过列出构造子定义一种新类型。这里每盏灯只有 `.on` 和 `.off` 两种状态。\n`def` 定义函数，竖线开头的两行规定 `toggle` 遇到每一种输入时该如何计算。用 `cases` 可以穷举状态。",
+        "task": "证明无论灯最初是什么状态，连续切换两次都会复原。",
+        "setup": "inductive Lamp where\n  | on\n  | off\n\ndef toggle : Lamp → Lamp\n  | .on => .off\n  | .off => .on",
+        "statement": "theorem twice (s : Lamp) : toggle (toggle s) = s := by",
+        "hints": [
+          "输入 s 尚未确定，先用 `cases s` 把它拆成两种具体状态。",
+          "两个分支都可以计算。每个分支各写一行 `· rfl`。"
+        ],
+        "solution": "cases s\n· rfl\n· rfl",
+        "explanation": "在 `.on` 分支中，第一次切换得到 `.off`，第二次又回到 `.on`。另一种输入同理。两个构造子已经覆盖全部情况。"
+      },
+      {
+        "title": "跟踪递归调用",
+        "concept": "递归",
+        "intro": "自然数由零 `0` 和后继 `Nat.succ n` 构成。定义中的模式 `n + 1` 表示这个后继。\n`walk` 处理正数时先递归处理小一号的数，再对结果取后继。每次调用都更接近 0。",
+        "task": "让 Lean 计算 walk 作用在 3 上的结果，验证它等于 3。",
+        "setup": "def walk : Nat → Nat\n  | 0 => 0\n  | n + 1 => Nat.succ (walk n)",
+        "statement": "theorem walk_three : walk 3 = 3 := by",
+        "hints": [
+          "从 `walk 3` 出发，依次需要计算 `walk 2`、`walk 1` 和 `walk 0`。",
+          "所有参数都是具体数字，可以用第一章最先学到的策略。"
+        ],
+        "solution": "rfl",
+        "explanation": "递归最终遇到零，再逐层取三次后继。这个例子只能检验一个输入，下一关要对所有自然数证明同一件事。"
+      },
+      {
+        "title": "走出归纳的第一步",
+        "concept": "induction",
+        "intro": "`induction n with` 产生零和后继两个分支。`| zero =>` 处理 0，`| succ k ih =>` 处理 k 的后继，并提供归纳假设 `ih : walk k = k`。\n`rw [walk]` 可以按定义把递归展开一步。",
+        "task": "证明 walk 对每个自然数都返回原数。",
+        "setup": "def walk : Nat → Nat\n  | 0 => 0\n  | n + 1 => Nat.succ (walk n)",
+        "statement": "theorem walk_id (n : Nat) : walk n = n := by",
+        "hints": [
+          "零分支直接计算。后继分支展开一次 walk，就会出现归纳假设中的 `walk k`。",
+          "写出 `induction n with`。下一行写 `| zero => rfl`，最后写 `| succ k ih => rw [walk, ih]`。"
+        ],
+        "solution": "induction n with\n| zero => rfl\n| succ k ih => rw [walk, ih]",
+        "explanation": "归纳假设把小一号输入的性质交给后继分支。只要能从 k 走到 k 的后继，加上起点 0，就覆盖了每个自然数。"
+      },
+      {
+        "title": "从列表头部开始",
+        "concept": "List.cons",
+        "intro": "`List α` 表示元素类型为 α 的列表。它要么是空列表 `[]`，要么形如 `x :: xs`，由第一个元素 x 和剩余列表 xs 构成。\n`countItems` 的 `{α : Type}` 是隐式参数，Lean 会根据列表推断它。模式中的 `_` 表示无需知道表头的具体值。",
+        "task": "证明在任意列表前放入两个元素，计数会增加 2。",
+        "setup": "def countItems {α : Type} : List α → Nat\n  | [] => 0\n  | _ :: xs => countItems xs + 1",
+        "statement": "theorem two_more (α : Type) (a b : α) (xs : List α) : countItems (a :: b :: xs) = countItems xs + 2 := by",
+        "hints": [
+          "外层的两个构造子已经给出，展开两次 `countItems` 就能看到原来的列表。",
+          "`countItems xs + 2` 也能展开成连续两次取后继，因此可以直接使用 `rfl`。"
+        ],
+        "solution": "rfl",
+        "explanation": "`a :: b :: xs` 读作 `a :: (b :: xs)`。只需计算两次构造子的贡献，无需知道列表其余部分的内容。"
+      },
+      {
+        "title": "列表上的归纳",
+        "concept": "列表归纳",
+        "intro": "`xs ++ ys` 表示把 ys 接在 xs 后面。拼接按第一个列表递归，所以适合对 xs 做归纳。\n`induction xs with` 的两种情形是 `| nil =>` 和 `| cons x xs ih =>`。后者的归纳假设描述的是尾列表 xs。",
+        "task": "证明给任意列表的末尾拼上空列表，原列表保持不变。",
+        "statement": "theorem append_empty (α : Type) (xs : List α) : xs ++ [] = xs := by",
+        "hints": [
+          "空列表用 `rfl`。非空时保留表头，把注意力放在尾列表。",
+          "在 `cons x xs ih` 分支里写 `simp only [List.cons_append, ih]`，让化简器只用这两条规则。"
+        ],
+        "solution": "induction xs with\n| nil => rfl\n| cons x xs ih => simp only [List.cons_append, ih]",
+        "explanation": "`List.cons_append` 把拼接移到尾列表上，归纳假设再去掉末尾的空表。显式指定规则能看清归纳假设发挥作用的位置。"
+      },
+      {
+        "title": "拼接前后的总数",
+        "concept": "结构归纳",
+        "intro": "这次把列表递归和自然数运算放在一起。先对第一个列表归纳，再用 `simp [countItems, ih]` 处理非空情形。\n可能还剩一个加数顺序的问题。`Nat.add_right_comm a b c` 证明 `a + b + c = a + c + b`。",
+        "task": "证明两个列表拼接后的元素个数等于它们各自的元素个数之和。",
+        "setup": "def countItems {α : Type} : List α → Nat\n  | [] => 0\n  | _ :: xs => countItems xs + 1",
+        "statement": "theorem count_append (α : Type) (xs ys : List α) : countItems (xs ++ ys) = countItems xs + countItems ys := by",
+        "hints": [
+          "对 xs 归纳。空表分支用 `simp [countItems]`。非空分支先展开计数并使用归纳假设，比较两边最后两个加数。",
+          "非空分支可一次写成 `simp [countItems, ih, Nat.add_right_comm]`，让化简器把加数排列到相同顺序。"
+        ],
+        "solution": "induction xs with\n| nil => simp [countItems]\n| cons x xs ih => simp [countItems, ih, Nat.add_right_comm]",
+        "explanation": "把表头放回去会额外产生一个 1。左边在整个拼接结果上加 1，右边先为第一段加 1，再加第二段的数量，交换最后两项就能对齐。"
+      }
+    ]
+  }
+]
